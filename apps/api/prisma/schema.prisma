@@ -1,0 +1,199 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AnalysisJobStatus {
+  PENDING
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum ResolutionStatus {
+  resolved
+  partially_resolved
+  unresolved
+  unknown
+}
+
+enum AnchorSetMode {
+  FULL_11
+  THREE_BUCKET
+}
+
+enum NpsBucket {
+  DETRACTOR
+  PASSIVE
+  PROMOTER
+}
+
+model User {
+  id         String      @id @default(cuid())
+  email      String      @unique
+  name       String?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  recordings Recording[]
+  auditLogs  AuditLog[]
+}
+
+model Recording {
+  id               String        @id @default(cuid())
+  userId           String?
+  user             User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  filename         String
+  originalFilename String?
+  mimeType         String
+  storageKey       String
+  storageUrl       String
+  durationMs       Int?
+  metadata         Json?
+  uploadedAt       DateTime      @default(now())
+  transcripts      Transcript[]
+  analysisJobs     AnalysisJob[]
+
+  @@index([uploadedAt])
+}
+
+model AnalysisJob {
+  id                 String              @id @default(cuid())
+  recordingId        String
+  recording          Recording           @relation(fields: [recordingId], references: [id], onDelete: Cascade)
+  status             AnalysisJobStatus   @default(PENDING)
+  error              String?
+  startedAt          DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  transcript         Transcript?
+  feedbackExtraction FeedbackExtraction?
+  npsPrediction      NpsPrediction?
+  auditLogs          AuditLog[]
+
+  @@index([recordingId])
+  @@index([status])
+}
+
+model Transcript {
+  id            String              @id @default(cuid())
+  recordingId   String
+  recording     Recording           @relation(fields: [recordingId], references: [id], onDelete: Cascade)
+  analysisJobId String              @unique
+  analysisJob   AnalysisJob         @relation(fields: [analysisJobId], references: [id], onDelete: Cascade)
+  fullText      String
+  provider      String
+  language      String?
+  quality       Float?
+  raw           Json?
+  createdAt     DateTime            @default(now())
+  segments      TranscriptSegment[]
+
+  @@index([recordingId])
+}
+
+model TranscriptSegment {
+  id           String     @id @default(cuid())
+  transcriptId String
+  transcript   Transcript @relation(fields: [transcriptId], references: [id], onDelete: Cascade)
+  speaker      String
+  startMs      Int?
+  endMs        Int?
+  text         String
+  order        Int
+
+  @@index([transcriptId, order])
+}
+
+model FeedbackExtraction {
+  id                   String           @id @default(cuid())
+  analysisJobId        String           @unique
+  analysisJob          AnalysisJob      @relation(fields: [analysisJobId], references: [id], onDelete: Cascade)
+  customerFeedbackText String
+  summary              String
+  customerIssue        String?
+  positives            Json
+  negatives            Json
+  reasons              Json
+  resolutionStatus     ResolutionStatus
+  sentiment            Json
+  confidenceNotes      Json?
+  raw                  Json?
+  createdAt            DateTime         @default(now())
+}
+
+model NpsPrediction {
+  id                String      @id @default(cuid())
+  analysisJobId     String      @unique
+  analysisJob       AnalysisJob @relation(fields: [analysisJobId], references: [id], onDelete: Cascade)
+  expectedScore     Float
+  distribution010   Json
+  classDistribution Json
+  confidence        Float
+  uncertaintyNotes  Json
+  rawSimilarities   Json
+  calibration       Json?
+  scoringMode       String
+  modelVersion      String
+  anchorSetVersion  String
+  createdAt         DateTime    @default(now())
+}
+
+model AnchorSet {
+  id          String            @id @default(cuid())
+  name        String
+  version     String
+  description String?
+  mode        AnchorSetMode
+  active      Boolean           @default(false)
+  temperature Float             @default(0.35)
+  smoothing   Float             @default(0.02)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  statements  AnchorStatement[]
+
+  @@unique([name, version])
+  @@index([mode, active])
+}
+
+model AnchorStatement {
+  id              String     @id @default(cuid())
+  anchorSetId     String
+  anchorSet       AnchorSet  @relation(fields: [anchorSetId], references: [id], onDelete: Cascade)
+  score           Int?
+  bucket          NpsBucket?
+  text            String
+  paraphraseGroup String?
+  weight          Float      @default(1)
+  active          Boolean    @default(true)
+  embedding       Json?
+  embeddingModel  String?
+  order           Int        @default(0)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  @@index([anchorSetId, score])
+  @@index([anchorSetId, bucket])
+}
+
+model AuditLog {
+  id            String       @id @default(cuid())
+  userId        String?
+  user          User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  analysisJobId String?
+  analysisJob   AnalysisJob? @relation(fields: [analysisJobId], references: [id], onDelete: Cascade)
+  entityType    String
+  entityId      String
+  action        String
+  payload       Json?
+  createdAt     DateTime     @default(now())
+
+  @@index([entityType, entityId])
+  @@index([analysisJobId])
+  @@index([createdAt])
+}

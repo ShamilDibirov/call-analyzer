@@ -1,0 +1,8 @@
+Agent: Thanks for calling support. I see you contacted us about the duplicate charge on your renewal.
+Customer: Yes, I have been bounced between teams and I am frustrated. I need this fixed because it has been on my card for a week.
+Agent: I understand. I checked the billing record and can confirm there was a duplicate authorization.
+Customer: That is what I was hoping someone would confirm. I just do not want to chase this again.
+Agent: I have removed the duplicate authorization and sent a confirmation email. The pending charge should disappear within two business days.
+Customer: Okay, that helps. I wish it had not taken multiple calls, but you were clear and got it moving.
+Agent: I am also adding a credit for the inconvenience and a note so billing can monitor the account.
+Customer: I appreciate that. I am still annoyed about the earlier runaround, but I feel better now and would probably keep using the service.

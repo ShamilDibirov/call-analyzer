@@ -1,0 +1,14 @@
+{
+  "name": "call-analyser-mvp",
+  "private": true,
+  "scripts": {
+    "dev:api": "npm --prefix apps/api run start:dev",
+    "dev:web": "npm --prefix apps/web/next-app run dev",
+    "build:api": "npm --prefix apps/api run build",
+    "build:web": "npm --prefix apps/web/next-app run build",
+    "typecheck:web": "npm --prefix apps/web/next-app run typecheck",
+    "prisma:generate": "npm --prefix apps/api run prisma:generate",
+    "prisma:migrate": "npm --prefix apps/api run prisma:migrate",
+    "seed": "npm --prefix apps/api run seed"
+  }
+}
